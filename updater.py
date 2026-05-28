@@ -4,9 +4,8 @@ import urllib.request
 import urllib.error
 from PySide6.QtCore import QThread, Signal
 
-# Substitua pelas URLs do seu repositório no GitHub!
-# Exemplo de URL Raw: https://raw.githubusercontent.com/SEU_NOME/SEU_REPOSITORIO/main/version.json
-UPDATE_JSON_URL = "https://raw.githubusercontent.com/SEU_USUARIO/SEU_REPOSITORIO/main/version.json"
+# URL Raw do seu arquivo version.json no GitHub
+UPDATE_JSON_URL = "https://raw.githubusercontent.com/Popriss/forzaautomator/refs/heads/main/version.json"
 
 class UpdateCheckerThread(QThread):
     update_available = Signal(str, str, str) # version, download_url, release_notes
