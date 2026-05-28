@@ -1,0 +1,11 @@
+dist/
+build/
+__pycache__/
+nuitka_build/
+Inno_Build/
+
+*.pyc
+*.spec
+*.exe
+
+macro_settings.json
