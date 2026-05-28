@@ -1,10 +1,55 @@
 import time
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
-                               QLabel, QSpinBox, QTextEdit, QGroupBox, QLineEdit)
+                               QLabel, QSpinBox, QTextEdit, QGroupBox, QLineEdit, QFrame)
 from PySide6.QtCore import Qt
 
 from base_macro import BaseMacroThread
 from config_manager import load_farm_settings, save_farm_settings
+
+# ==============================================================================
+# ESTILOS LOCAIS
+# ==============================================================================
+BTN_START = """
+    QPushButton {
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+            stop:0 #FF0080, stop:1 #FF3399);
+        color: white;
+        font-weight: 700;
+        font-size: 14px;
+        padding: 14px;
+        border-radius: 8px;
+        border: none;
+    }
+    QPushButton:hover {
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+            stop:0 #CC0066, stop:1 #E6007A);
+    }
+    QPushButton:disabled {
+        background: #1C1C1C;
+        color: #555555;
+        border: 1px solid #2A2A2A;
+    }
+"""
+BTN_STOP = """
+    QPushButton {
+        background: transparent;
+        color: #FF1744;
+        font-weight: 700;
+        font-size: 14px;
+        padding: 14px;
+        border-radius: 8px;
+        border: 2px solid #FF1744;
+    }
+    QPushButton:hover {
+        background: rgba(255, 23, 68, 0.1);
+    }
+    QPushButton:disabled {
+        background: transparent;
+        color: #333333;
+        border: 1px solid #2A2A2A;
+    }
+"""
+
 
 class FarmMaestriaThread(BaseMacroThread):
     def __init__(self, delay1, delay2, delay3, delay4):
@@ -47,7 +92,7 @@ class FarmMaestriaThread(BaseMacroThread):
             self.tap_key('enter')
             
             # 6. Espera delay3
-            self.log_signal.emit(f"Aguardando {self.delay3} segundos para reiniciar...")
+            self.log_signal.emit(f"Aguardando {self.delay3} segundos...")
             if self.sleep_interruptible(self.delay3): return
             
             # 7. Segura 'W'
@@ -55,7 +100,7 @@ class FarmMaestriaThread(BaseMacroThread):
                 self.log_signal.emit(f"Segurando 'W' por {self.delay4} segundos...")
                 if self.hold_key('w', self.delay4): return
             
-            self.log_signal.emit(f"=== Fim do Ciclo {ciclo} ===\n")
+            self.log_signal.emit(f"=== Fim do Ciclo {ciclo}... Reiniciando! ===\n")
             ciclo += 1
 
 
@@ -66,124 +111,122 @@ class FarmMaestriaTab(QWidget):
         self.settings = load_farm_settings()
         
         main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(20, 12, 20, 20)
+        main_layout.setSpacing(12)
 
         # --- Tutorial ---
-        tutorial_group = QGroupBox("Tutorial")
-        tutorial_group.setStyleSheet("font-weight: bold; margin-top: 10px;")
+        tutorial_group = QGroupBox("📖  Como Usar")
         tutorial_layout = QVBoxLayout()
+        tutorial_layout.setSpacing(8)
 
-        step1 = QLabel("1. Vá em 'Centro Criativo', depois em 'EventLab', e por fim 'Jogar Evento'")
-        step1.setStyleSheet("font-weight: normal;")
-        step1.setWordWrap(True)
-        
-        step2_layout = QHBoxLayout()
-        step2_lbl = QLabel("2. Busque pelo mapa de código:")
-        step2_lbl.setStyleSheet("font-weight: normal;")
-        step2_code = QLineEdit("890169683")
-        step2_code.setReadOnly(True)
-        step2_code.setStyleSheet("font-weight: normal; background-color: #333; color: white; padding: 2px;")
-        step2_code.setMaximumWidth(100)
-        step2_layout.addWidget(step2_lbl)
-        step2_layout.addWidget(step2_code)
-        step2_layout.addStretch()
+        steps_data = [
+            ("1.", "Vá em 'Centro Criativo' → 'EventLab' → 'Jogar Evento'"),
+            ("2.", None),  # Special: has code field
+            ("3.", "Garanta que está com o 'Subaru - IMPREZA 22B-STI VERION' Full Maestria"),
+            ("4.", "Vá em 'Dificuldade e Configurações'"),
+            ("5.", "Selecione 'Direção Automática', 'Câmbio Automático', 'Frenagem Assistida' e 'Controle de Tração e Estabilidade' Ligados."),
+            ("6.", "Inicie a corrida e faça a primeira volta, somente segurando o 'W' até o fim. (Verifique se vai pegar o, no mínimo, 8.5x de Multiplicador)"),
+            ("7.", "Inicie o Script abaixo e ele reiniciará e fará a corrida automaticamente!"),
+            ("8.", "Opcional: Vá configurando os tempos de acordo com o seu PC!"),
+        ]
 
-        step3 = QLabel("3. Necessita deixar o R2/RT do controle pressionado (Recomendo um elástico)")
-        step3.setStyleSheet("font-weight: normal;")
-        step3.setWordWrap(True)
+        for num, text in steps_data:
+            if text is None:
+                # Step 2 with inline code
+                step2_layout = QHBoxLayout()
+                step2_lbl = QLabel(f"{num}  Busque pelo mapa de código:")
+                step2_lbl.setStyleSheet("font-weight: normal; font-size: 13px;")
+                
+                step2_code = QLineEdit("591 139 593")
+                step2_code.setReadOnly(True)
+                step2_code.setStyleSheet("""
+                    font-weight: 700;
+                    background-color: #0D0D0D;
+                    color: #00E5FF;
+                    padding: 4px 10px;
+                    border-radius: 4px;
+                    border: 1px solid #2A2A2A;
+                    font-family: "Cascadia Code", Consolas, monospace;
+                """)
+                step2_code.setMaximumWidth(110)
+                step2_layout.addWidget(step2_lbl)
+                step2_layout.addWidget(step2_code)
+                step2_layout.addStretch()
+                tutorial_layout.addLayout(step2_layout)
+            else:
+                lbl = QLabel(f"{num}  {text}")
+                lbl.setStyleSheet("font-weight: normal; font-size: 13px; color: #CCCCCC;")
+                lbl.setWordWrap(True)
+                tutorial_layout.addWidget(lbl)
 
-        step4 = QLabel("4. Inicie o Script, para ele reiniciar a Corrida sempre que ela finalizar!")
-        step4.setStyleSheet("font-weight: normal;")
-        step4.setWordWrap(True)
-
-        tutorial_layout.addWidget(step1)
-        tutorial_layout.addLayout(step2_layout)
-        tutorial_layout.addWidget(step3)
-        tutorial_layout.addWidget(step4)
         tutorial_group.setLayout(tutorial_layout)
         main_layout.addWidget(tutorial_group)
 
         # --- Área de Configurações ---
-        config_group = QGroupBox("Configurações de Tempo (em segundos)")
-        config_group.setStyleSheet("font-weight: bold; margin-top: 10px;")
+        config_group = QGroupBox("⏱  Tempos (segundos)")
         config_layout = QVBoxLayout()
+        config_layout.setSpacing(10)
         
-        # Delay 1
-        d1_layout = QHBoxLayout()
-        lbl1 = QLabel("Espera após apertar 'X':")
-        lbl1.setStyleSheet("font-weight: normal;")
-        d1_layout.addWidget(lbl1)
-        self.d1_spin = QSpinBox()
-        self.d1_spin.setValue(self.settings.get("delay1", 3))
-        self.d1_spin.setRange(1, 100)
-        self.d1_spin.setStyleSheet("font-weight: normal;")
-        self.d1_spin.valueChanged.connect(self.save_settings)
-        d1_layout.addWidget(self.d1_spin)
-        config_layout.addLayout(d1_layout)
+        delay_items = [
+            ("Espera após apertar 'X':", "delay1", 3, 1, 120),
+            ("Espera após o 1º 'Enter':", "delay2", 9, 1, 120),
+            ("Espera final antes do Loop:", "delay3", 4, 1, 120),
+            ("Tempo segurando 'W':", "delay4", 36, 1, 120),
+        ]
+        
+        self.spins = {}
+        for label_text, key, default, min_val, max_val in delay_items:
+            row = QHBoxLayout()
+            lbl = QLabel(label_text)
+            lbl.setStyleSheet("font-weight: normal; font-size: 13px; color: #CCCCCC;")
+            row.addWidget(lbl)
+            row.addStretch()
+            
+            spin = QSpinBox()
+            spin.setValue(self.settings.get(key, default))
+            spin.setRange(min_val, max_val)
+            spin.setSuffix(" s")
+            spin.valueChanged.connect(self.save_settings)
+            self.spins[key] = spin
+            row.addWidget(spin)
+            config_layout.addLayout(row)
 
-        # Delay 2
-        d2_layout = QHBoxLayout()
-        lbl2 = QLabel("Espera após o 1º 'Enter':")
-        lbl2.setStyleSheet("font-weight: normal;")
-        d2_layout.addWidget(lbl2)
-        self.d2_spin = QSpinBox()
-        self.d2_spin.setValue(self.settings.get("delay2", 9))
-        self.d2_spin.setRange(1, 100)
-        self.d2_spin.setStyleSheet("font-weight: normal;")
-        self.d2_spin.valueChanged.connect(self.save_settings)
-        d2_layout.addWidget(self.d2_spin)
-        config_layout.addLayout(d2_layout)
-
-        # Delay 3
-        d3_layout = QHBoxLayout()
-        lbl3 = QLabel("Espera final antes do Loop:")
-        lbl3.setStyleSheet("font-weight: normal;")
-        d3_layout.addWidget(lbl3)
-        self.d3_spin = QSpinBox()
-        self.d3_spin.setValue(self.settings.get("delay3", 40))
-        self.d3_spin.setRange(1, 300)
-        self.d3_spin.setStyleSheet("font-weight: normal;")
-        self.d3_spin.valueChanged.connect(self.save_settings)
-        d3_layout.addWidget(self.d3_spin)
-        config_layout.addLayout(d3_layout)
-
-        # Delay 4
-        d4_layout = QHBoxLayout()
-        lbl4 = QLabel("Tempo segurando 'W':")
-        lbl4.setStyleSheet("font-weight: normal;")
-        d4_layout.addWidget(lbl4)
-        self.d4_spin = QSpinBox()
-        self.d4_spin.setValue(self.settings.get("delay4", 0))
-        self.d4_spin.setRange(0, 300)
-        self.d4_spin.setStyleSheet("font-weight: normal;")
-        self.d4_spin.valueChanged.connect(self.save_settings)
-        d4_layout.addWidget(self.d4_spin)
-        config_layout.addLayout(d4_layout)
+        # Referências diretas para manter compatibilidade
+        self.d1_spin = self.spins["delay1"]
+        self.d2_spin = self.spins["delay2"]
+        self.d3_spin = self.spins["delay3"]
+        self.d4_spin = self.spins["delay4"]
         
         config_group.setLayout(config_layout)
         main_layout.addWidget(config_group)
 
         # --- Botões ---
         btn_layout = QHBoxLayout()
-        self.btn_start = QPushButton("INICIAR MACRO")
-        self.btn_start.setStyleSheet("background-color: #2e7d32; color: white; font-weight: bold; padding: 15px; border-radius: 5px;")
+        btn_layout.setSpacing(10)
+        
+        self.btn_start = QPushButton("▶ INICIAR MACRO")
+        self.btn_start.setStyleSheet(BTN_START)
         self.btn_start.setCursor(Qt.PointingHandCursor)
         self.btn_start.clicked.connect(self.start_macro)
         
-        self.btn_stop = QPushButton("PARAR MACRO")
-        self.btn_stop.setStyleSheet("background-color: #c62828; color: white; font-weight: bold; padding: 15px; border-radius: 5px;")
+        self.btn_stop = QPushButton("⏹ PARAR")
+        self.btn_stop.setStyleSheet(BTN_STOP)
         self.btn_stop.setCursor(Qt.PointingHandCursor)
         self.btn_stop.setEnabled(False)
         self.btn_stop.clicked.connect(self.stop_macro)
         
-        btn_layout.addWidget(self.btn_start)
-        btn_layout.addWidget(self.btn_stop)
+        btn_layout.addWidget(self.btn_start, 3)
+        btn_layout.addWidget(self.btn_stop, 2)
         main_layout.addLayout(btn_layout)
 
         # --- Área de Logs ---
-        main_layout.addWidget(QLabel("Console / Logs:"))
+        lbl_log = QLabel("📟 Telemetria")
+        lbl_log.setStyleSheet("font-weight: 600; font-size: 12px; color: #555555; margin-top: 4px;")
+        main_layout.addWidget(lbl_log)
+        
         self.log_area = QTextEdit()
         self.log_area.setReadOnly(True)
-        self.log_area.setStyleSheet("background-color: #1e1e1e; color: #4af626; font-family: Consolas, monospace;")
+        self.log_area.setPlaceholderText("Os logs do macro aparecerão aqui...")
         main_layout.addWidget(self.log_area)
 
     def save_settings(self):
@@ -202,7 +245,6 @@ class FarmMaestriaTab(QWidget):
         self.log_area.clear()
         self.btn_start.setEnabled(False)
         self.btn_stop.setEnabled(True)
-        self.btn_start.setStyleSheet("background-color: #555555; color: white; font-weight: bold; padding: 15px; border-radius: 5px;")
         
         self.macro_thread = FarmMaestriaThread(self.d1_spin.value(), self.d2_spin.value(), self.d3_spin.value(), self.d4_spin.value())
         self.macro_thread.log_signal.connect(self.log_msg)
@@ -219,4 +261,3 @@ class FarmMaestriaTab(QWidget):
         self.log_msg("\n--- MACRO PARADA ---")
         self.btn_start.setEnabled(True)
         self.btn_stop.setEnabled(False)
-        self.btn_start.setStyleSheet("background-color: #2e7d32; color: white; font-weight: bold; padding: 15px; border-radius: 5px;")

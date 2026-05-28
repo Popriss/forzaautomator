@@ -1,11 +1,75 @@
 import time
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
                                QLabel, QSpinBox, QTextEdit, QGroupBox, QComboBox,
-                               QDialog, QScrollArea, QDoubleSpinBox)
+                               QDialog, QScrollArea, QDoubleSpinBox, QFrame)
 from PySide6.QtCore import Qt
 
 from base_macro import BaseMacroThread
 import config_manager
+
+# ==============================================================================
+# ESTILOS LOCAIS
+# ==============================================================================
+BTN_START = """
+    QPushButton {
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+            stop:0 #FF0080, stop:1 #FF3399);
+        color: white;
+        font-weight: 700;
+        font-size: 14px;
+        padding: 14px;
+        border-radius: 8px;
+        border: none;
+    }
+    QPushButton:hover {
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+            stop:0 #CC0066, stop:1 #E6007A);
+    }
+    QPushButton:disabled {
+        background: #1C1C1C;
+        color: #555555;
+        border: 1px solid #2A2A2A;
+    }
+"""
+BTN_STOP = """
+    QPushButton {
+        background: transparent;
+        color: #FF1744;
+        font-weight: 700;
+        font-size: 14px;
+        padding: 14px;
+        border-radius: 8px;
+        border: 2px solid #FF1744;
+    }
+    QPushButton:hover {
+        background: rgba(255, 23, 68, 0.1);
+    }
+    QPushButton:disabled {
+        background: transparent;
+        color: #333333;
+        border: 1px solid #2A2A2A;
+    }
+"""
+BTN_CONFIG = """
+    QPushButton {
+        background: #1C1C1C;
+        color: #888888;
+        font-size: 18px;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid #2A2A2A;
+    }
+    QPushButton:hover {
+        background: #252525;
+        color: #E8E8E8;
+        border: 1px solid #FF0080;
+    }
+    QPushButton:disabled {
+        color: #333333;
+        border: 1px solid #1C1C1C;
+    }
+"""
+
 
 class CompraSubaruThread(BaseMacroThread):
     def __init__(self, num_loops, steps):
@@ -50,14 +114,16 @@ class CompraSubaruThread(BaseMacroThread):
 class SubaruConfigDialog(QDialog):
     def __init__(self, steps, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Configurar Tempos do Subaru")
-        self.resize(500, 600)
+        self.setWindowTitle("⚙️  Configurar Tempos do Subaru")
+        self.resize(520, 620)
         self.steps = steps
         
         main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(20, 20, 20, 20)
+        main_layout.setSpacing(14)
         
         lbl_info = QLabel("Ajuste os tempos de espera de cada passo (em segundos):")
-        lbl_info.setStyleSheet("font-weight: bold; font-size: 14px;")
+        lbl_info.setStyleSheet("font-weight: 600; font-size: 14px; color: #CCCCCC;")
         main_layout.addWidget(lbl_info)
         
         # Area rolável
@@ -65,13 +131,14 @@ class SubaruConfigDialog(QDialog):
         scroll.setWidgetResizable(True)
         scroll_content = QWidget()
         self.scroll_layout = QVBoxLayout(scroll_content)
+        self.scroll_layout.setSpacing(6)
         
         self.spinboxes = {}
         
         for idx, step in enumerate(self.steps):
             row = QHBoxLayout()
             lbl = QLabel(f"{idx+1}. {step['desc']}")
-            lbl.setStyleSheet("font-size: 13px;")
+            lbl.setStyleSheet("font-size: 13px; color: #CCCCCC;")
             
             spin = QDoubleSpinBox()
             spin.setRange(0.1, 300.0)
@@ -90,18 +157,20 @@ class SubaruConfigDialog(QDialog):
         main_layout.addWidget(scroll)
         
         btn_layout = QHBoxLayout()
-        btn_save = QPushButton("Salvar Configurações")
+        btn_layout.setSpacing(10)
+        
+        btn_save = QPushButton("💾  Salvar Configurações")
         btn_save.setCursor(Qt.PointingHandCursor)
-        btn_save.setStyleSheet("background-color: #2e7d32; color: white; font-weight: bold; padding: 10px; border-radius: 5px;")
+        btn_save.setStyleSheet(BTN_START)
         btn_save.clicked.connect(self.save_and_close)
         
         btn_cancel = QPushButton("Cancelar")
         btn_cancel.setCursor(Qt.PointingHandCursor)
-        btn_cancel.setStyleSheet("background-color: #555555; color: white; font-weight: bold; padding: 10px; border-radius: 5px;")
+        btn_cancel.setStyleSheet(BTN_STOP)
         btn_cancel.clicked.connect(self.reject)
         
-        btn_layout.addWidget(btn_save)
-        btn_layout.addWidget(btn_cancel)
+        btn_layout.addWidget(btn_save, 3)
+        btn_layout.addWidget(btn_cancel, 2)
         main_layout.addLayout(btn_layout)
         
     def save_and_close(self):
@@ -118,44 +187,42 @@ class CompraSubaruTab(QWidget):
         self.steps = config_manager.load_subaru_steps()
         
         main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(20, 12, 20, 20)
+        main_layout.setSpacing(12)
 
         # --- Tutorial ---
-        tutorial_group = QGroupBox("Tutorial")
-        tutorial_group.setStyleSheet("font-weight: bold; margin-top: 10px;")
+        tutorial_group = QGroupBox("📖  Como Usar")
         tutorial_layout = QVBoxLayout()
+        tutorial_layout.setSpacing(8)
 
-        step1 = QLabel("1. Inicie o Script quando estiver em uma Casa/Garagem.")
-        step1.setStyleSheet("font-weight: normal;")
-        step1.setWordWrap(True)
+        steps_text = [
+            "1.  Inicie o Script quando estiver em uma Casa/Garagem.",
+            "2.  Na aba de 'Comprar e Vender', garanta que a caixa selecionada é a de 'Concessionária'.",
+            "3.  Inicie o Script abaixo para compra e maestria automática dos Subarus.",
+        ]
+        for text in steps_text:
+            lbl = QLabel(text)
+            lbl.setStyleSheet("font-weight: normal; font-size: 13px; color: #CCCCCC;")
+            lbl.setWordWrap(True)
+            tutorial_layout.addWidget(lbl)
 
-        step2 = QLabel("2. Na aba de 'Comprar e Vender', garanta que a caixa selecionada é a de 'Concessionária'.")
-        step2.setStyleSheet("font-weight: normal;")
-        step2.setWordWrap(True)
-
-        step3 = QLabel("3. Inicie o script para ele fazer a compra e maestria do Subaru.")
-        step3.setStyleSheet("font-weight: normal;")
-        step3.setWordWrap(True)
-
-        tutorial_layout.addWidget(step1)
-        tutorial_layout.addWidget(step2)
-        tutorial_layout.addWidget(step3)
         tutorial_group.setLayout(tutorial_layout)
         main_layout.addWidget(tutorial_group)
 
         # --- Área de Configurações ---
-        config_group = QGroupBox("Configurações do Loop")
-        config_group.setStyleSheet("font-weight: bold; margin-top: 10px;")
+        config_group = QGroupBox("🔧  Configurações do Loop")
         config_layout = QVBoxLayout()
+        config_layout.setSpacing(10)
         
         # Modo de Cálculo
         mode_layout = QHBoxLayout()
         lbl_mode = QLabel("Modo de execução:")
-        lbl_mode.setStyleSheet("font-weight: normal;")
+        lbl_mode.setStyleSheet("font-weight: normal; font-size: 13px; color: #CCCCCC;")
         mode_layout.addWidget(lbl_mode)
+        mode_layout.addStretch()
         
         self.mode_combo = QComboBox()
-        self.mode_combo.addItems(["Quantidade de Ciclos (Bruta)", "Pontos de Maestria (Dividido por 30)"])
-        self.mode_combo.setStyleSheet("font-weight: normal;")
+        self.mode_combo.addItems(["Ciclos (Bruta)", "Pontos de Maestria (÷30)"])
         self.mode_combo.currentIndexChanged.connect(self.on_mode_changed)
         mode_layout.addWidget(self.mode_combo)
         
@@ -163,14 +230,14 @@ class CompraSubaruTab(QWidget):
         
         # Num Loops
         loop_layout = QHBoxLayout()
-        self.lbl_loop = QLabel("Quantidade de Ciclos a executar:")
-        self.lbl_loop.setStyleSheet("font-weight: normal;")
+        self.lbl_loop = QLabel("Quantidade de Ciclos:")
+        self.lbl_loop.setStyleSheet("font-weight: normal; font-size: 13px; color: #CCCCCC;")
         loop_layout.addWidget(self.lbl_loop)
+        loop_layout.addStretch()
         
         self.loops_spin = QSpinBox()
-        self.loops_spin.setValue(10) # Padrão: 10 ciclos
+        self.loops_spin.setValue(10)
         self.loops_spin.setRange(1, 99999)
-        self.loops_spin.setStyleSheet("font-weight: normal;")
         loop_layout.addWidget(self.loops_spin)
         
         config_layout.addLayout(loop_layout)
@@ -179,41 +246,46 @@ class CompraSubaruTab(QWidget):
 
         # --- Botões ---
         btn_layout = QHBoxLayout()
-        self.btn_start = QPushButton("INICIAR MACRO")
-        self.btn_start.setStyleSheet("background-color: #1565c0; color: white; font-weight: bold; padding: 15px; border-radius: 5px;")
+        btn_layout.setSpacing(10)
+        
+        self.btn_start = QPushButton("▶  INICIAR MACRO")
+        self.btn_start.setStyleSheet(BTN_START)
         self.btn_start.setCursor(Qt.PointingHandCursor)
         self.btn_start.clicked.connect(self.start_macro)
         
-        self.btn_stop = QPushButton("PARAR")
-        self.btn_stop.setStyleSheet("background-color: #c62828; color: white; font-weight: bold; padding: 15px; border-radius: 5px;")
+        self.btn_stop = QPushButton("⏹  PARAR")
+        self.btn_stop.setStyleSheet(BTN_STOP)
         self.btn_stop.setCursor(Qt.PointingHandCursor)
         self.btn_stop.setEnabled(False)
         self.btn_stop.clicked.connect(self.stop_macro)
         
-        self.btn_config = QPushButton("⚙️")
-        self.btn_config.setStyleSheet("background-color: #424242; color: white; font-size: 20px; padding: 10px; border-radius: 5px;")
+        self.btn_config = QPushButton("⚙")
+        self.btn_config.setStyleSheet(BTN_CONFIG)
         self.btn_config.setCursor(Qt.PointingHandCursor)
         self.btn_config.setToolTip("Configurar tempos do macro")
         self.btn_config.clicked.connect(self.open_config)
         
         btn_layout.addWidget(self.btn_start, 4)
-        btn_layout.addWidget(self.btn_stop, 4)
+        btn_layout.addWidget(self.btn_stop, 3)
         btn_layout.addWidget(self.btn_config, 1)
         main_layout.addLayout(btn_layout)
 
         # --- Área de Logs ---
-        main_layout.addWidget(QLabel("Console / Logs:"))
+        lbl_log = QLabel("📟  Telemetria")
+        lbl_log.setStyleSheet("font-weight: 600; font-size: 12px; color: #555555; margin-top: 4px;")
+        main_layout.addWidget(lbl_log)
+        
         self.log_area = QTextEdit()
         self.log_area.setReadOnly(True)
-        self.log_area.setStyleSheet("background-color: #1e1e1e; color: #4af626; font-family: Consolas, monospace;")
+        self.log_area.setPlaceholderText("Os logs do macro aparecerão aqui...")
         main_layout.addWidget(self.log_area)
 
     def on_mode_changed(self, index):
         if index == 0:
-            self.lbl_loop.setText("Quantidade de Ciclos a executar:")
+            self.lbl_loop.setText("Quantidade de Ciclos:")
             self.loops_spin.setValue(10)
         else:
-            self.lbl_loop.setText("Pontos de Maestria totais (calcula ciclos):")
+            self.lbl_loop.setText("Pontos de Maestria totais:")
             self.loops_spin.setValue(300)
 
     def open_config(self):
@@ -244,7 +316,6 @@ class CompraSubaruTab(QWidget):
         self.btn_start.setEnabled(False)
         self.btn_stop.setEnabled(True)
         self.btn_config.setEnabled(False)
-        self.btn_start.setStyleSheet("background-color: #555555; color: white; font-weight: bold; padding: 15px; border-radius: 5px;")
         
         # Garante que vai usar as configs mais recentes
         self.steps = config_manager.load_subaru_steps()
@@ -265,4 +336,3 @@ class CompraSubaruTab(QWidget):
         self.btn_start.setEnabled(True)
         self.btn_stop.setEnabled(False)
         self.btn_config.setEnabled(True)
-        self.btn_start.setStyleSheet("background-color: #1565c0; color: white; font-weight: bold; padding: 15px; border-radius: 5px;")
